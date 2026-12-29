@@ -48,7 +48,7 @@ claude auth login
 It shows a web address on one line. Copy all of it into the browser on your own computer and sign
 in. Copy the code that the page gives you, paste it at the terminal and press Enter.
 
-**Codex**
+**Codex** (not tested yet with a real account; Claude Code is)
 
 ```sh
 curl -fsSL https://chatgpt.com/codex/install.sh | sh

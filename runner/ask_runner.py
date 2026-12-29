@@ -287,6 +287,11 @@ def run_agent(cmd, timeout):
     return proc.returncode, out, err
 
 
+def last_line(text):
+    """The end of a program's complaint; what comes before it is noise."""
+    return (text.strip().splitlines() or [""])[-1]
+
+
 def read_output(agent, qdir, code, out, err):
     """(answer dict or None, session id or None, why it failed)."""
     if agent == "codex":
@@ -302,12 +307,12 @@ def read_output(agent, qdir, code, out, err):
                 why = str(ev.get("message") or (ev.get("error") or {}).get("message") or "")
         answer = read_json(qdir / "last.json")
         if code != 0 or not isinstance(answer, dict):
-            return None, session, why or err.strip()
+            return None, session, why or last_line(err)
         return drop_nulls(answer), session, ""
     try:
         res = json.loads(out)
     except ValueError:
-        return None, None, err.strip() or out.strip()
+        return None, None, last_line(err) or last_line(out)
     if not isinstance(res, dict):
         return None, None, "unexpected output"
     answer = res.get("structured_output")

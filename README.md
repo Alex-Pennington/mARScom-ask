@@ -70,9 +70,14 @@ claude --permission-mode bypassPermissions
 
 For Codex the last line is `codex --dangerously-bypass-approvals-and-sandbox`.
 
-These words let the AI work without asking you before each step. It may first ask about colors, about
-trust in this folder, or show a warning. Answer yes to trust and to the warning, if you accept what
-[is written below](#read-this-before-you-start).
+These words let the AI work without asking you before each step. The first time, Claude shows a few
+screens. Press **Enter** to keep the colors and to pass the notes. If it asks you to sign in again,
+do as in step 2.
+
+**Two of Claude's questions start on "No"**: whether you trust this folder, and a warning about
+"Bypass Permissions mode". To say yes, press the **Down arrow**, then **Enter**. Do so only if you
+accept what [is written below](#read-this-before-you-start). If you press only Enter, Claude closes:
+type the last line again. Codex asks whether you trust the folder: answer yes.
 
 ## 4. Say what you want
 

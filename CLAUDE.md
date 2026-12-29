@@ -46,8 +46,10 @@ The question is in `question.json`: the words, the screen it was asked from (`sc
   window: say so and show the line to type.
 - Answer soon. If the answer takes more than 5 minutes, the screen says "still working", and the
   answer comes with his next question.
-- A restart of `appliance-core` or `mars-ask` cuts off your own answer. Make it the last step and
-  delay it: `systemd-run --user --collect --on-active=60 systemctl --user restart NAME`. Then answer.
+- Never restart `appliance-core` or `mars-ask` directly from the Ask window. It cuts off your own
+  answer, and a stopping core waits for that answer until it is killed, 90 seconds later. Make the
+  restart the last step and delay it:
+  `systemd-run --user --collect --on-active=60 systemctl --user restart NAME`. Then answer.
 - Earlier questions and answers are in `questions/`. Read them if he asks what you said.
 
 Return exactly: `version` "1", `question_id`, `status` "answered", `lines` (list of strings), and

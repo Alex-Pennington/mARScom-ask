@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "unit", "asked_at", "question", "screen", "station"],
+  "dependentRequired": {"choice": ["thread"]},
+  "properties": {
+    "version": {"const": "1"},
+    "unit": {"type": "string", "pattern": "^alpha-[0-9]+$"},
+    "asked_at": {"type": "string", "format": "date-time"},
+    "question": {"type": "string", "minLength": 1},
+    "thread": {"type": "string", "minLength": 1},
+    "choice": {"type": "integer", "minimum": 1, "maximum": 9},
+    "screen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lines", "elements"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "lines": {"$ref": "#/$defs/strings"},
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["testid", "text"],
+            "properties": {
+              "testid": {"type": "string", "minLength": 1},
+              "text": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "station": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["build", "version", "profile", "language", "services", "emcon", "radios", "receivers", "errors"],
+      "properties": {
+        "build": {"type": "string"},
+        "version": {"type": "string"},
+        "profile": {"type": "string"},
+        "language": {"type": "string"},
+        "services": {"$ref": "#/$defs/strings"},
+        "emcon": {"type": "string"},
+        "radios": {"$ref": "#/$defs/strings"},
+        "receivers": {"$ref": "#/$defs/strings"},
+        "errors": {"$ref": "#/$defs/strings"}
+      }
+    }
+  },
+  "$defs": {
+    "strings": {"type": "array", "items": {"type": "string"}}
+  }
+}

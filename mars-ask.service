@@ -1,0 +1,20 @@
+[Unit]
+Description=Ask: the program behind the Ask window of the mARScom station
+After=network-online.target
+
+[Service]
+Type=simple
+# Change the path here if the folder is not ~/mARScom-ask.
+WorkingDirectory=%h/mARScom-ask
+ExecStart=/usr/bin/python3 -IB %h/mARScom-ask/runner/ask_runner.py
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=-%h/.config/mars-ask/env
+# Low priority: the station's own work comes first.
+Nice=10
+# A restart or stop of this service leaves a running question to finish.
+KillMode=process
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -15,6 +15,8 @@ You set it up once, at the station's own keyboard and monitor.
 - **What you ask goes to your AI company** (Anthropic or OpenAI): your question, the words on the
   screen, facts about your station, and anything the AI reads to answer. Do not use Ask if that
   must not leave your station.
+- If your Claude account is connected to your mail, calendar or files, the AI on the station can use
+  these too. To turn one off, disconnect it at <https://claude.ai/customize/connectors>.
 - The AI can be wrong. Checking what it says and does is your responsibility. This is a
   recommendation, not a product, and it comes with no warranty.
 - Your AI company charges you for the use.
@@ -45,6 +47,8 @@ continues to work all the time.
    git clone https://github.com/Alex-Pennington/mARScom-ask
    sh mARScom-ask/start
    ```
+
+   If it says "Could not resolve host", check the first line and type it again.
 
    If Claude is not on the station, this installs it. That can take some minutes.
 3. **Sign in.** Press **Enter** when it says so. Firefox (a web browser) fills the screen. Sign in to

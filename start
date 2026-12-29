@@ -29,12 +29,36 @@ PATH=$HOME/.local/bin:$PATH
 export PATH
 
 work=''
+# The programs that still use the sign-in's own Firefox profile, and cage.
+# The file is named "name": with the profile path in its own command line, grep would find itself.
+firefox_pids() {
+  grep -lsaF -f "$work/name" /proc/[0-9]*/cmdline | sed 's/[^0-9]//g'
+  pid=$(cat "$work/pid" 2>/dev/null)
+  [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ] && echo "$pid"
+}
+
+# Close Firefox, wait until it has ended, then remove its profile and the work folder.
+remove_work() {
+  [ -n "$work" ] || return 0
+  pid=$(cat "$work/pid" 2>/dev/null)
+  [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ] && kill "$pid" 2>/dev/null
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -n "$(firefox_pids)" ] || break
+    sleep 1
+  done
+  left=$(firefox_pids)
+  [ -z "$left" ] || { kill -9 $left 2>/dev/null; sleep 1; }
+  rm -rf "$work"
+  work=''
+}
+
 cleanup() {
+  trap '' INT TERM HUP
   [ "${TERM-}" = linux ] && printf '\033]R'
-  [ -z "$work" ] || rm -rf "$work"
+  remove_work
 }
 trap cleanup EXIT
-trap 'printf "\nStopped. To try again, type:  %s\n" "$again"; exit 130' INT TERM
+trap 'printf "\nStopped. To try again, type:  %s\n" "$again"; exit 130' INT TERM HUP
 # The text screen draws web addresses in dark blue on black. Make that blue light.
 [ "${TERM-}" = linux ] && printf '\033]P477aaff\033]PC99ccff'
 
@@ -68,11 +92,22 @@ if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}${SSH_CONNECTION-}" ]; then
 fi
 
 # Firefox, full screen, on the text screen. The sign-in program opens it through $BROWSER.
+# Firefox gets a new profile of its own, so the sign-in does not stay in the user's Firefox. The
+# folder is in the home folder and not hidden: Ubuntu's Firefox cannot see /tmp or hidden folders.
 sign_in_with_firefox() {
-  work=$(mktemp -d) || exit 1
+  work=$(mktemp -d "$HOME/mars-ask-signin.XXXXXX") || exit 1
+  mkdir "$work/profile" || exit 1
+  printf '%s\n' "$work/profile" >"$work/name"
+  # No welcome page, no privacy notice and no data reports, no default-browser question.
+  cat >"$work/profile/user.js" <<'END'
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+END
   cat >"$work/browser" <<'END'
 #!/bin/sh
-MOZ_ENABLE_WAYLAND=1 cage -s -- firefox "$@" &
+MOZ_ENABLE_WAYLAND=1 cage -s -- firefox --profile "$MARS_ASK_WORK/profile" --no-remote "$@" &
 echo $! >"$MARS_ASK_WORK/pid"
 wait $!
 : >"$MARS_ASK_WORK/gone"
@@ -111,14 +146,8 @@ END
   wait "$watcher"
   # The sign-in has ended. Close Firefox if it is still open.
   pid=$(cat "$work/pid" 2>/dev/null)
-  if [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ]; then
-    sleep 3
-    kill "$pid" 2>/dev/null
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-      kill -0 "$pid" 2>/dev/null || break
-      sleep 1
-    done
-  fi
+  [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ] && sleep 3
+  remove_work
   unset BROWSER
 }
 

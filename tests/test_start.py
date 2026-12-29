@@ -1,8 +1,10 @@
 """Tests of `start`, with false programs. Run: python3 -B -m unittest discover -s tests"""
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -35,7 +37,7 @@ class Start(unittest.TestCase):
         self.bin, self.home, self.log = self.dir / "bin", self.dir / "home", self.dir / "log"
         self.bin.mkdir()
         (self.home / ".local/bin").mkdir(parents=True)
-        for tool in ("sh", "bash", "id", "dirname", "basename", "sed", "cat", "cp", "rm", "chmod", "mktemp", "sleep"):
+        for tool in ("sh", "bash", "id", "dirname", "basename", "sed", "cat", "cp", "rm", "chmod", "mktemp", "sleep", "mkdir", "grep"):
             (self.bin / tool).symlink_to(shutil.which(tool))
         self.fake = self.program("agent.fake", AGENT, self.dir)
 
@@ -112,17 +114,61 @@ class Start(unittest.TestCase):
         self.assertIn("sudo apt install -y cage firefox", done.stdout)
         self.assertNotIn("claude auth login", calls)
 
-    def test_text_screen_opens_firefox_and_closes_it(self):
+    def firefox_screen(self, cage):
         self.program("claude", AGENT)
         self.program("tty", "#!/bin/sh\necho /dev/tty9\n")
         self.program("firefox", "#!/bin/sh\n")
         self.program("cage", '#!/bin/sh\necho "cage $*" >>"$LOG"\n'
-                             'trap \'echo "cage closed" >>"$LOG"; exit 0\' TERM\n'
-                             "while :; do sleep 0.2; done\n")
+                             'cp "$MARS_ASK_WORK/profile/user.js" "$HOME/seen-user.js"\n' + cage)
+
+    def left_over(self):
+        return list(self.home.glob("mars-ask-signin.*"))
+
+    def test_text_screen_opens_firefox_and_closes_it(self):
+        self.firefox_screen('trap \'echo "cage closed" >>"$LOG"; exit 0\' TERM\n'
+                            "while :; do sleep 0.2; done\n")
         done, calls = self.run_start(ssh=False)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("cage -s -- firefox http://localhost/", calls)
+        opened = [c for c in calls if c.startswith("cage -s -- firefox --profile ")]
+        self.assertTrue(opened[0].endswith("/profile --no-remote http://localhost/"), calls)
+        self.assertIn(str(self.home / "mars-ask-signin."), opened[0])
         self.assertIn("cage closed", calls)
+        self.assertIn("dataSubmissionEnabled", (self.home / "seen-user.js").read_text())
+        self.assertEqual(self.left_over(), [])
+
+    def test_failed_sign_in_removes_the_profile(self):
+        self.firefox_screen("exit 0\n")  # Firefox closed with Ctrl+Q
+        (self.home / "refuse").touch()
+        done, _ = self.run_start(ssh=False)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(self.left_over(), [])
+
+    def test_waits_for_firefox_to_end(self):
+        # A Firefox that is slow to end, and writes into its profile as it does.
+        self.firefox_screen('sh -c \'sleep 7; : >"$1/late" && : >"$HOME/wrote"\' x "$5" &\nexit 0\n')
+        done, _ = self.run_start(ssh=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.home / "wrote").exists())
+        self.assertEqual(self.left_over(), [])
+
+    def test_ctrl_c_removes_the_profile(self):
+        self.firefox_screen('trap \'exit 0\' TERM\n: >"$HOME/open"\nwhile :; do sleep 0.2; done\n')
+        self.program("claude", '#!/bin/sh\n[ "$*" = "auth login" ] || exit 1\n"$BROWSER" x &\nsleep 30\n')
+        env = {"PATH": str(self.bin), "HOME": str(self.home), "LOG": str(self.log)}
+        run = subprocess.Popen(["sh", str(START)], env=env, stdin=subprocess.PIPE, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        run.stdin.write("\n")
+        run.stdin.flush()
+        for _ in range(100):
+            if (self.home / "open").exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue(self.left_over())
+        os.killpg(run.pid, signal.SIGINT)
+        out, _ = run.communicate(timeout=30)
+        self.assertEqual(run.returncode, 130, out)
+        self.assertIn("Stopped.", out)
+        self.assertEqual(self.left_over(), [])
 
 
 if __name__ == "__main__":

@@ -99,6 +99,9 @@ Try: "Where is the button for a new message?" · "How do I answer a message?" ·
 send?" · "What does EMCON mean?" · "How do I add a station to the address book?" · "How do I see
 old messages?"
 
+To ask more about an answer, type it while the answer is still on the screen. When you leave the window
+and come back, a new conversation starts.
+
 You can also ask it to do things, in the same window: "Update Ask." "Ask does not work right,
 repair it." "Remove Ask from this station." If an answer takes long, the screen says **still
 working**. Ask "is it done?" a few minutes later.

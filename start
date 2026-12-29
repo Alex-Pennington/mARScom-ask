@@ -1,0 +1,163 @@
+#!/bin/sh
+# Start here, at a terminal:   sh mARScom-ask/start
+# It installs your AI program if it is missing, signs you in, and starts it in this folder.
+#   sh mARScom-ask/start codex     Codex in place of Claude
+#   sh mARScom-ask/start signin    sign in again
+set -u
+
+again="sh mARScom-ask/start"
+agent='' signin=''
+for word in "$@"; do
+  case $word in
+    claude|codex) agent=$word ;;
+    signin) signin=yes ;;
+    *) echo "Type: $again, $again codex, or $again signin"; exit 2 ;;
+  esac
+done
+if [ "$(id -u)" -eq 0 ]; then
+  echo "Do not use sudo and do not run this as root. Log in as the station's user."
+  exit 1
+fi
+cd "$(dirname "$0")" || exit 1
+
+installed=''
+[ -f "$HOME/.config/systemd/user/mars-ask.service" ] && installed=yes
+[ -n "$agent" ] || agent=$(sed -n 's/^MARS_ASK_AGENT=//p' "$HOME/.config/mars-ask/env" 2>/dev/null)
+if [ "$agent" = codex ]; then name=Codex; else agent=claude name=Claude; fi
+[ "$agent" = codex ] && again="$again codex"
+PATH=$HOME/.local/bin:$PATH
+export PATH
+
+work=''
+cleanup() {
+  [ "${TERM-}" = linux ] && printf '\033]R'
+  [ -z "$work" ] || rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'printf "\nStopped. To try again, type:  %s\n" "$again"; exit 130' INT TERM
+# The text screen draws web addresses in dark blue on black. Make that blue light.
+[ "${TERM-}" = linux ] && printf '\033]P477aaff\033]PC99ccff'
+
+if ! command -v "$agent" >/dev/null 2>&1; then
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "A program named curl is missing. Type this line and your password, then start again:"
+    echo "  sudo apt install -y curl"
+    exit 1
+  fi
+  echo "Installing $name with its maker's command. This can take some minutes."
+  if [ "$agent" = claude ]; then
+    curl -fsSL https://claude.ai/install.sh | bash
+  else
+    curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh
+  fi
+  if ! command -v "$agent" >/dev/null 2>&1; then
+    echo "$name did not install. Check the internet connection, then type:  $again"
+    exit 1
+  fi
+fi
+
+signed_in() {
+  if [ "$agent" = claude ]; then claude auth status >/dev/null 2>&1
+  else codex login status >/dev/null 2>&1; fi
+}
+
+# The station's text screen: no desktop, not over the network.
+text_screen=''
+if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}${SSH_CONNECTION-}" ]; then
+  case $(tty) in /dev/tty[0-9]*) text_screen=yes ;; esac
+fi
+
+# Firefox, full screen, on the text screen. The sign-in program opens it through $BROWSER.
+sign_in_with_firefox() {
+  work=$(mktemp -d) || exit 1
+  cat >"$work/browser" <<'END'
+#!/bin/sh
+MOZ_ENABLE_WAYLAND=1 cage -s -- firefox "$@" &
+echo $! >"$MARS_ASK_WORK/pid"
+wait $!
+[ -f "$MARS_ASK_WORK/ended" ] || cat "$MARS_ASK_WORK/closed" >"$MARS_ASK_TTY"
+END
+  cat >"$work/closed" <<END
+
+Firefox is closed. If you finished signing in, wait: this goes on by itself.
+Type nothing at "Paste code here".
+If you did not finish, press Ctrl+C and type:  $again
+END
+  chmod 700 "$work/browser"
+  echo
+  echo "Firefox opens on this screen. A mouse helps. Sign in there."
+  echo "When the sign-in is done, Firefox closes. If it stays open, press Ctrl+Q, then Enter."
+  echo "Ctrl+Alt+F1 shows the station screen. Ctrl+Alt+F2 comes back here."
+  echo "This terminal then shows a long address and \"Paste code here\". Type nothing there."
+  printf "Press Enter to open Firefox. "
+  read -r _ || exit 1
+  MARS_ASK_WORK=$work MARS_ASK_TTY=$(tty) BROWSER=$work/browser
+  export MARS_ASK_WORK MARS_ASK_TTY BROWSER
+  claude auth login
+  : >"$work/ended"
+  # The sign-in has ended. Close Firefox if it is still open.
+  pid=$(cat "$work/pid" 2>/dev/null)
+  if [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ]; then
+    sleep 3
+    kill "$pid" 2>/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 1
+    done
+  fi
+  unset BROWSER
+}
+
+if [ -n "$signin" ] || ! signed_in; then
+  echo "Next you sign in to $name."
+  if [ "$agent" = codex ]; then
+    echo "You need a phone or another computer. First, in the security settings of ChatGPT,"
+    echo "turn on sign-in with a device code. Then open the short address shown below on the"
+    echo "phone, sign in and type the short code there. You type nothing here."
+    printf "Press Enter to get the address and the code. "
+    read -r _ || exit 1
+    codex login --device-auth
+  elif [ -z "$text_screen" ]; then
+    claude auth login
+  elif command -v cage >/dev/null 2>&1 && command -v firefox >/dev/null 2>&1; then
+    sign_in_with_firefox
+  else
+    echo "The sign-in needs two programs on this station: cage and Firefox."
+    echo "Type this line and your password:  sudo apt install -y cage firefox"
+    echo "Then type:  $again"
+    exit 1
+  fi
+  if ! signed_in; then
+    echo "You are not signed in. To try again, type:  $again"
+    exit 1
+  fi
+  if [ -n "$signin" ]; then
+    echo "Signed in. Press Ctrl+Alt+F1 for the station screen, or type exit to log out."
+    exit 0
+  fi
+fi
+
+if [ -n "$installed" ]; then
+  first="Ask is already on my station. Ask me what I want you to do."
+else
+  first="put Ask on my station"
+fi
+echo
+echo "Now $name starts, with full tools: it works without asking you before each step."
+if [ "$agent" = claude ]; then
+  echo "It may ask questions first. For colors and notes, press Enter."
+  echo "To trust this folder or accept \"Bypass Permissions mode\": Down arrow, then Enter."
+else
+  echo "If it asks whether you trust this folder, say yes."
+fi
+echo "When it is finished, type /exit."
+printf "Press Enter to start %s. " "$name"
+read -r _ || exit 1
+trap '' INT
+if [ "$agent" = claude ]; then
+  ( trap - INT; exec claude --permission-mode bypassPermissions "$first" )
+else
+  ( trap - INT; exec codex --dangerously-bypass-approvals-and-sandbox "$first" )
+fi
+echo
+echo "Press Ctrl+Alt+F1 for the station screen, or type exit to log out."

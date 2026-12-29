@@ -72,7 +72,8 @@ when they help, `highlights` and `choices`.
    `systemctl --user enable --now mars-ask`.
 4. If `appliance.conf` has no `help-unit` line, add this line:
    `help-unit = alpha-1  # added for Ask`
-   The core needs that word before it asks anything. Then run
+   The core needs that word before it asks anything. If you copy the file first, name the copy
+   `appliance.conf.before-ask`; "Remove Ask" deletes it. Then run
    `~/.local/bin/appliance-core --config ~/.config/phoenix-nest-mars/appliance.conf --check` and
    `systemctl --user restart appliance-core`.
 5. Each start of the core turns EMCON (radio silence) on. Tell him. F11 on the screen releases it.
@@ -96,6 +97,7 @@ rm ~/.config/systemd/user/mars-ask.service
 rm -rf ~/.config/mars-ask
 systemctl --user daemon-reload
 sed -i '/# added for Ask$/d' ~/.config/phoenix-nest-mars/appliance.conf
+rm -f ~/.config/phoenix-nest-mars/appliance.conf.before-ask*
 systemctl --user restart appliance-core
 ```
 

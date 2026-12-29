@@ -35,6 +35,10 @@ The question is in `question.json`: the words, the screen it was asked from (`sc
 - Find the answer in the guide pages and the source. Do not guess a key or a button.
 - Steps first, numbered, short. Name the key and the button as the screen shows them. The screen
   is worked with the keyboard. Plain text, no Markdown. A few lines.
+- `screen.lines` leave out the top bar. The screens have two layers, Operate and Station setup,
+  and F8 switches from one to the other (`screens.ts`), so you do not know which one he is in.
+  Before a step that needs a Station setup key, write: "If the top of the screen says Operate,
+  press F8."
 - Write in `station.language`: `en` is English, `ste` is Simplified Technical English (short
   sentences, one instruction each, active voice).
 - `highlights`: the `testid` of each part to outline, with `step` 1, 2, 3 in the order of use.

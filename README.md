@@ -45,8 +45,8 @@ source ~/.profile
 claude auth login
 ```
 
-It shows a long web address. Copy all of it into the browser on your own computer and sign in. Copy
-the code that the page gives you, paste it at the terminal and press Enter.
+It shows a web address on one line. Copy all of it into the browser on your own computer and sign
+in. Copy the code that the page gives you, paste it at the terminal and press Enter.
 
 **Codex**
 
@@ -85,7 +85,7 @@ Type this and press Enter:
 
 > put Ask on my station
 
-It works for a few minutes. **It worked** when it says that Ask is installed and answered a test
+It works for a minute or more. **It worked** when it says that Ask is installed and answered a test
 question. It also tells you that the station is now in **EMCON** (radio silence), because the
 station's message program started again. Then type `/exit`.
 

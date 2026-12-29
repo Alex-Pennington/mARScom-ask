@@ -30,8 +30,9 @@ export PATH
 
 work=''
 # The programs that still use the sign-in's own Firefox profile, and cage.
+# The file is named "name": with the profile path in its own command line, grep would find itself.
 firefox_pids() {
-  grep -lsaF -f "$work/profile.name" /proc/[0-9]*/cmdline | sed 's/[^0-9]//g'
+  grep -lsaF -f "$work/name" /proc/[0-9]*/cmdline | sed 's/[^0-9]//g'
   pid=$(cat "$work/pid" 2>/dev/null)
   [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ] && echo "$pid"
 }
@@ -96,7 +97,7 @@ fi
 sign_in_with_firefox() {
   work=$(mktemp -d "$HOME/mars-ask-signin.XXXXXX") || exit 1
   mkdir "$work/profile" || exit 1
-  printf '%s\n' "$work/profile" >"$work/profile.name"
+  printf '%s\n' "$work/profile" >"$work/name"
   # No welcome page, no privacy notice and no data reports, no default-browser question.
   cat >"$work/profile/user.js" <<'END'
 user_pref("browser.aboutwelcome.enabled", false);

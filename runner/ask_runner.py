@@ -399,8 +399,10 @@ class Runner:
         fd = os.open(qdir / "lock", os.O_CREAT | os.O_RDWR, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)  # the job inherits the lock and holds it while it lives
-            subprocess.Popen([sys.executable, "-IB", str(Path(__file__).resolve()), "--job", str(qdir)],
-                             env=self.env, pass_fds=(fd,), start_new_session=True, stdin=subprocess.DEVNULL)
+            job = subprocess.Popen([sys.executable, "-IB", str(Path(__file__).resolve()), "--job", str(qdir)],
+                                   env=self.env, pass_fds=(fd,), start_new_session=True,
+                                   stdin=subprocess.DEVNULL)
+            threading.Thread(target=job.wait, daemon=True).start()  # no zombie when it ends
         finally:
             os.close(fd)
         self.outstanding.write_text(qid, "utf-8")

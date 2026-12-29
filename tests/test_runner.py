@@ -197,7 +197,9 @@ class Codex(Base):
         self.assertEqual(a["highlights"], [{"testid": "main-new"}])
         self.assertNotIn("choices", a)
         self.ask("more", thread=a["thread"])
-        self.assertIn("not signed in", self.ask("fail")["lines"][0])
+        lines = self.ask("fail")["lines"]
+        self.assertIn("not signed in", lines[0])
+        self.assertIn("sh mARScom-ask/start codex signin", lines[1])
         first, second = self.runs()[:2]
         self.assertIn("--dangerously-bypass-approvals-and-sandbox", first)
         self.assertEqual(second[:2], ["exec", "resume"])

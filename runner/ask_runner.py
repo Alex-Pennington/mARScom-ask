@@ -321,11 +321,21 @@ def read_output(agent, qdir, code, out, err):
     return answer, res.get("session_id"), ""
 
 
-def failed(qid, why):
+# What claude and codex say when the sign-in is missing or has ended.
+SIGNED_OUT = re.compile(r"not (logged|signed) in|/login|\b401\b|unauthorized|authentication_error|"
+                        r"token (has )?(expired|been revoked)|(log|sign) ?in again", re.I)
+
+
+def failed(qid, why, agent):
     why = " ".join(why.split())[:300] or "no reason given"
-    return reply(qid, [f"The AI program did not answer: {why}",
-                       "At a terminal on the station, start claude (or codex), check that you are signed in, "
-                       "and ask it to repair Ask."])
+    if SIGNED_OUT.search(why):
+        word = "codex " if agent == "codex" else ""
+        advice = ("The AI program is signed out. On the station, press Ctrl+Alt+F2, log in, type "
+                  f"sh mARScom-ask/start {word}signin and press Enter. Then ask again.")
+    else:
+        advice = ("Ask again. If it fails again, press Ctrl+Alt+F2 on the station, log in, type "
+                  "sh mARScom-ask/start and say that Ask does not work.")
+    return reply(qid, [f"The AI program did not answer: {why}", advice])
 
 
 def run_job(qdir, env):
@@ -363,7 +373,7 @@ def run_job(qdir, env):
             answer, why = None, f"its answer had the wrong shape ({e})"
     if answer is None:
         log.error("%s: %s", qid, why)
-        answer = dict(failed(qid, why), thread=job["thread"])
+        answer = dict(failed(qid, why, agent), thread=job["thread"])
     if sid:
         threads.mkdir(parents=True, exist_ok=True)
         write_json(thread_file, {"session_id": sid, "agent": agent, "last_used": time.time()})

@@ -1,145 +1,119 @@
 # Put Ask on your mARScom station
 
 Ask is a window on the station screen. You type a question, such as "Where is the button for a new
-message?" An AI answers it and outlines the button. You do the steps below once, at a terminal. A
-terminal is a screen where you type lines and press Enter.
+message?" An AI answers and outlines the button.
 
-**You need**
+You set it up once, at the station's own keyboard and monitor.
 
-- A mARScom station that is installed and runs, with internet.
-- An AI account that you pay for: a Claude plan (Pro or higher; the free plan does not work) or a
-  Claude Console account, or a ChatGPT plan or an OpenAI key.
-- A second computer or a phone with a web browser, to sign in.
+## Read this first
 
-## 1. Open a terminal on the station
+- **The AI has full tools and works as you.** It can change anything on the station that you can,
+  without asking first. That includes messages, records and settings.
+- **It can transmit.** It can give the same transmit confirmations as you, and it can turn radio
+  silence (EMCON) off. You are responsible for what your station transmits.
+- **Anyone who can use the station screen, and any program on the station, can ask it to do this.**
+- **What you ask goes to your AI company** (Anthropic or OpenAI): your question, the words on the
+  screen, facts about your station, and anything the AI reads to answer. Do not use Ask if that
+  must not leave your station.
+- The AI can be wrong. Checking what it says and does is your responsibility. This is a
+  recommendation, not a product, and it comes with no warranty.
+- Your AI company charges you for the use.
 
-If the monitor shows only the station screen, hold **Ctrl** and **Alt** and press **F2**. Type your
-user name, Enter, then your password, Enter. The password does not show while you type.
-**Ctrl+Alt+F1** goes back to the station screen. If your station has a desktop, open **Terminal**
-from the menu.
+If you do not accept this, stop here.
 
-**Easier, and needed for Claude: type from your own computer**, where you can copy and paste. On the
-station, type these two lines. The second shows the station's address, such as `192.168.1.23`.
+## You need
+
+- A mARScom station that works, with internet.
+- The user name and password of the station computer.
+- A mouse (it helps on the sign-in page).
+- A paid Claude plan: Pro or higher (the free plan does not work). For ChatGPT, see
+  [Codex](#codex-in-place-of-claude).
+- This page, open on a phone or printed, because the station screen is busy while you work.
+
+## Set it up
+
+**Ctrl+Alt+F1** shows the station screen at any time. **Ctrl+Alt+F2** brings you back. The station
+continues to work all the time.
+
+1. On the station screen, hold **Ctrl** and **Alt** and press **F2**. A black screen asks for a
+   login. Type your user name, press **Enter**, type your password, press **Enter**. The password
+   does not show while you type.
+2. Type these two lines. Press **Enter** after each. Capital letters, spaces and signs must be the
+   same as here.
+
+   ```sh
+   git clone https://github.com/Alex-Pennington/mARScom-ask
+   sh mARScom-ask/start
+   ```
+
+   If Claude is not on the station, this installs it. That can take some minutes.
+3. **Sign in.** Press **Enter** when it says so. Firefox (a web browser) fills the screen. Sign in to
+   Claude there. Firefox closes by itself when the sign-in is done. If it stays open, hold **Ctrl**,
+   press **Q**, then press **Enter**. Type nothing on the black screen where it says
+   "Paste code here".
+4. **Start Claude.** Press **Enter** when it says so. Claude can ask a few questions the first time.
+   Press **Enter** for the colors and the notes. When it asks if you trust the folder, and when it
+   warns about "Bypass Permissions mode", press the **Down arrow** to select **Yes**, then
+   **Enter**. If you select No, Claude closes: type `sh mARScom-ask/start` again.
+5. Claude now installs Ask. Wait until it says that Ask is installed and answered a test question.
+   This takes a minute or more. The station is now in radio silence (EMCON). That is normal.
+6. Type `/exit` and press **Enter**. Type `exit` and press **Enter** to log out. Press
+   **Ctrl+Alt+F1**.
+
+## Ask
+
+1. On the station screen, press **?**, then the **Left arrow**. This is Ask.
+2. Type a question and press **Enter**. Stay on this window while it waits.
+3. If the answer names a button, press **Esc**. You are back on your screen, and the button is
+   outlined.
+
+Try: "Where is the button for a new message?" "Why does nothing send?" "How do I see old messages?"
+
+To end radio silence, press **F11**. Read what it says, then press **y**.
+
+You can type these in the Ask window too: "Update Ask." "Ask does not work right, repair it."
+"Remove Ask from this station." If it says **still working**, ask "is it done?" a few minutes later.
+
+**The sign-in ends after a time.** Then Ask stops answering. Do step 1, then type:
 
 ```sh
-sudo apt install -y openssh-server
-hostname -I
+sh mARScom-ask/start signin
 ```
-
-Then on your own computer open PowerShell (Windows) or Terminal (Mac) and type this, with your
-station user name and that address. Type `yes` if it asks, then your password.
-
-```sh
-ssh NAME@192.168.1.23
-```
-
-## 2. Install one AI program and sign in
-
-Type the lines for **one** of the two.
-
-**Claude Code**
-
-```sh
-curl -fsSL https://claude.ai/install.sh | bash
-source ~/.profile
-claude auth login
-```
-
-It shows a web address on one line. Copy all of it into the browser on your own computer and sign
-in. Copy the code that the page gives you, paste it at the terminal and press Enter.
-
-**Codex** (not tested yet with a real account; Claude Code is)
-
-```sh
-curl -fsSL https://chatgpt.com/codex/install.sh | sh
-source ~/.profile
-codex login --device-auth
-```
-
-First turn on "device code" sign-in in your ChatGPT security settings. The terminal shows a short
-web address and a code. Open the address on your own computer or phone, sign in and type the code.
-With an OpenAI key in place of a plan, see [the maker's page](https://developers.openai.com/codex/auth).
-
-## 3. Get this folder and start your agent in it
-
-```sh
-git clone https://github.com/Alex-Pennington/mARScom-ask.git
-cd mARScom-ask
-claude --permission-mode bypassPermissions
-```
-
-For Codex the last line is `codex --dangerously-bypass-approvals-and-sandbox`.
-
-These words let the AI work without asking you before each step. The first time, Claude shows a few
-screens. Press **Enter** to keep the colors and to pass the notes. If it asks you to sign in again,
-do as in step 2.
-
-**Two of Claude's questions start on "No"**: whether you trust this folder, and a warning about
-"Bypass Permissions mode". To say yes, press the **Down arrow**, then **Enter**. Do so only if you
-accept what [is written below](#read-this-before-you-start). If you press only Enter, Claude closes:
-type the last line again. Codex asks whether you trust the folder: answer yes.
-
-## 4. Say what you want
-
-Type this and press Enter:
-
-> put Ask on my station
-
-It works for a minute or more. **It worked** when it says that Ask is installed and answered a test
-question. It also tells you that the station is now in **EMCON** (radio silence), because the
-station's message program started again. Then type `/exit`.
-
-## 5. Ask
-
-Go to the station screen (**Ctrl+Alt+F1**). Press **?**, then the **Left arrow**. That is Ask. Type a
-question and press Enter. Stay on this window while it waits. When the answer names a button, press
-**Esc**: you are back on your screen, with the button outlined and numbered. **F11** ends radio silence.
-
-Try: "Where is the button for a new message?" · "How do I answer a message?" · "Why does nothing
-send?" · "What does EMCON mean?" · "How do I add a station to the address book?" · "How do I see
-old messages?"
-
-To ask more about an answer, type it while the answer is still on the screen. When you leave the window
-and come back, a new conversation starts.
-
-You can also ask it to do things, in the same window: "Update Ask." "Ask does not work right,
-repair it." "Remove Ask from this station." If an answer takes long, the screen says **still
-working**. Ask "is it done?" a few minutes later.
 
 ## If it does not work
 
-- `claude: command not found` or `codex: command not found`: type `source ~/.profile`, or log out
-  and in again.
-- The Ask window says help cannot be reached, or `help-unit is not set`: at the terminal, type
-  `cd ~/mARScom-ask`, start your agent as in step 3 and say "Ask does not work, repair it".
-- The answer says the AI program did not answer: sign in again (step 2).
+First do step 1. Then:
 
-**By hand**, if the agent cannot do it (with Codex, put `codex` in place of `claude` below):
+| What you see | What to do |
+| --- | --- |
+| "A program named curl is missing" | Type the line it shows. Then `sh mARScom-ask/start`. |
+| It needs cage and Firefox | Type the line it shows. Then `sh mARScom-ask/start`. |
+| "destination path already exists" | That is normal the second time. Type the second line. |
+| Firefox closed and the sign-in did not finish | Hold **Ctrl**, press **C**. Type `sh mARScom-ask/start`. |
+| Ask says that the AI program did not answer | Type `sh mARScom-ask/start signin`. |
+| Ask says that help cannot be reached | Type `sh mARScom-ask/start` and say "Ask does not work, repair it". |
 
-```sh
-cd ~/mARScom-ask
-mkdir -p ~/.config/mars-ask ~/.config/systemd/user
-echo MARS_ASK_AGENT=claude > ~/.config/mars-ask/env
-cp mars-ask.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now mars-ask
-echo 'help-unit = alpha-1  # added for Ask' >> ~/.config/phoenix-nest-mars/appliance.conf
-systemctl --user restart appliance-core
-```
+`sh mARScom-ask/start` also works later, when you want the AI's help with Ask.
 
-If that file already has a `help-unit` line, leave out the line that adds one. To remove Ask by
-hand, see "Remove Ask" in [CLAUDE.md](CLAUDE.md).
+## Codex in place of Claude
 
-## Read this before you start
+Codex works with a ChatGPT plan. **It is not tested yet with a real account.** You need a phone or
+another computer to sign in.
 
-- **The AI has full tools and works as you.** It can change anything on the station that you can,
-  without asking first. That includes the messages, the records and the settings.
-- **It can give the same transmit confirmations that you can, and it can turn radio silence (EMCON)
-  off.** You are responsible for what your station transmits.
-- **Whoever can use the station screen, or any program on the station, can ask it to do these things.**
-- **What you type and what the Ask window sends go to your AI company** (Anthropic or OpenAI). That
-  is your question, the words on the screen, facts about your station, and anything the AI reads on
-  the computer to answer. Do not let it read what must not leave your station.
-- The answers are advice, and they can be wrong. Learning your station and checking what the AI does
-  is your responsibility. This is a recommendation, not a product, and it comes with no warranty.
-- Your AI company charges you for the use.
+1. **Before you start**, on the phone, open the security settings of ChatGPT and turn on sign-in with
+   a device code.
+2. The second line is `sh mARScom-ask/start codex`.
+3. The station shows a short web address and a short code. Open the address on the phone, sign in and
+   type the code there. You type no code at the station.
+4. If Codex asks whether you trust the folder, say yes.
+
+To sign in again: `sh mARScom-ask/start codex signin`.
+
+## Other notes
+
+- **Station with no monitor:** log in to it as you normally do and type the two lines. You can copy
+  and paste there.
+- **Station with a desktop:** open **Terminal** and type the two lines.
+- A Claude Console account (pay for each use) is not covered by these steps.
+- Your AI follows the notes in [CLAUDE.md](CLAUDE.md). The steps to install or remove Ask by hand are
+  there too.

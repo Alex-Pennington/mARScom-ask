@@ -75,7 +75,7 @@ sign_in_with_firefox() {
 MOZ_ENABLE_WAYLAND=1 cage -s -- firefox "$@" &
 echo $! >"$MARS_ASK_WORK/pid"
 wait $!
-[ -f "$MARS_ASK_WORK/ended" ] || cat "$MARS_ASK_WORK/closed" >"$MARS_ASK_TTY"
+: >"$MARS_ASK_WORK/gone"
 END
   cat >"$work/closed" <<END
 
@@ -91,10 +91,24 @@ END
   echo "This terminal then shows a long address and \"Paste code here\". Type nothing there."
   printf "Press Enter to open Firefox. "
   read -r _ || exit 1
-  MARS_ASK_WORK=$work MARS_ASK_TTY=$(tty) BROWSER=$work/browser
-  export MARS_ASK_WORK MARS_ASK_TTY BROWSER
+  MARS_ASK_WORK=$work BROWSER=$work/browser
+  export MARS_ASK_WORK BROWSER
+  # Say something if Firefox is closed while the sign-in still waits. Firefox's own program
+  # cannot write to this screen, so this script watches for it.
+  (
+    while [ -d "$work" ] && [ ! -f "$work/ended" ]; do
+      if [ -f "$work/gone" ]; then
+        sleep 3
+        [ -f "$work/ended" ] || cat "$work/closed"
+        break
+      fi
+      sleep 1
+    done
+  ) &
+  watcher=$!
   claude auth login
   : >"$work/ended"
+  wait "$watcher"
   # The sign-in has ended. Close Firefox if it is still open.
   pid=$(cat "$work/pid" 2>/dev/null)
   if [ -n "$pid" ] && [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = cage ]; then

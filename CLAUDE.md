@@ -59,6 +59,12 @@ The question is in `question.json`: the words, the screen it was asked from (`sc
 Return exactly: `version` "1", `question_id`, `status` "answered", `lines` (list of strings), and
 when they help, `highlights` and `choices`.
 
+## Sign in again
+
+You cannot sign in from the Ask window. When the AI program is signed out, tell him: press
+Ctrl+Alt+F2 on the station, log in and type `sh mARScom-ask/start signin` (`start codex signin` for
+Codex), with the real path if this folder is elsewhere. Never ask him to type a long sign-in code.
+
 ## Put Ask on the station
 
 1. Check: `systemctl --user is-active appliance-core` says `active`, and

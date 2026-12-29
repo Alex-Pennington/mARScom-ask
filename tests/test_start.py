@@ -104,6 +104,14 @@ class Start(unittest.TestCase):
         self.assertIn("claude auth login", calls)
         self.assertNotIn("bypass", " ".join(calls))
 
+    def test_text_screen_without_firefox_says_what_to_install(self):
+        self.program("claude", AGENT)
+        self.program("tty", "#!/bin/sh\necho /dev/tty9\n")
+        done, calls = self.run_start(ssh=False)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("sudo apt install -y cage firefox", done.stdout)
+        self.assertNotIn("claude auth login", calls)
+
     def test_text_screen_opens_firefox_and_closes_it(self):
         self.program("claude", AGENT)
         self.program("tty", "#!/bin/sh\necho /dev/tty9\n")

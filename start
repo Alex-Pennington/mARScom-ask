@@ -79,20 +79,21 @@ wait $!
 END
   cat >"$work/closed" <<END
 
-Firefox is closed. If you signed in, wait: this goes on by itself.
-If not, press Ctrl+C and type:  $again
-(To use a phone instead: open the address above on it, then type the code here.)
+Firefox is closed. If you finished signing in, wait: this goes on by itself.
+Type nothing at "Paste code here".
+If you did not finish, press Ctrl+C and type:  $again
 END
   chmod 700 "$work/browser"
   echo
   echo "Firefox opens on this screen. A mouse helps. Sign in there."
   echo "When the sign-in is done, Firefox closes. If it stays open, press Ctrl+Q, then Enter."
   echo "Ctrl+Alt+F1 shows the station screen. Ctrl+Alt+F2 comes back here."
+  echo "This terminal then shows a long address and \"Paste code here\". Type nothing there."
   printf "Press Enter to open Firefox. "
   read -r _ || exit 1
   MARS_ASK_WORK=$work MARS_ASK_TTY=$(tty) BROWSER=$work/browser
   export MARS_ASK_WORK MARS_ASK_TTY BROWSER
-  if [ "$agent" = claude ]; then claude auth login; else codex login; fi
+  claude auth login
   : >"$work/ended"
   # The sign-in has ended. Close Firefox if it is still open.
   pid=$(cat "$work/pid" 2>/dev/null)
@@ -109,16 +110,22 @@ END
 
 if [ -n "$signin" ] || ! signed_in; then
   echo "Next you sign in to $name."
-  if [ -n "$text_screen" ] && command -v cage >/dev/null 2>&1 && command -v firefox >/dev/null 2>&1; then
+  if [ "$agent" = codex ]; then
+    echo "You need a phone or another computer. First, in the security settings of ChatGPT,"
+    echo "turn on sign-in with a device code. Then open the short address shown below on the"
+    echo "phone, sign in and type the short code there. You type nothing here."
+    printf "Press Enter to get the address and the code. "
+    read -r _ || exit 1
+    codex login --device-auth
+  elif [ -z "$text_screen" ]; then
+    claude auth login
+  elif command -v cage >/dev/null 2>&1 && command -v firefox >/dev/null 2>&1; then
     sign_in_with_firefox
   else
-    if [ -n "$text_screen" ]; then
-      echo "Open the address that appears on a phone or another computer and sign in."
-      echo "If the page shows a code, type it here."
-    fi
-    if [ "$agent" = claude ]; then claude auth login
-    elif [ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then codex login
-    else codex login --device-auth; fi
+    echo "The sign-in needs two programs on this station: cage and Firefox."
+    echo "Type this line and your password:  sudo apt install -y cage firefox"
+    echo "Then type:  $again"
+    exit 1
   fi
   if ! signed_in; then
     echo "You are not signed in. To try again, type:  $again"
